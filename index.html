@@ -942,7 +942,7 @@ function renderGrid(tab){
       body.appendChild(renderFinanceView(box));
     } else if(box.kind === 'expense'){
       var exWrap = document.createElement('div');
-      exWrap.innerHTML = '<div style="color:var(--muted); font-size:12.5px; margin-bottom:4px;">'+escapeHtml(box.category||'Other')+'</div><div style="font-family:var(--font-head); font-size:21px; color:#A3382E;">-$'+(+box.amount||0).toFixed(2)+'</div>';
+      exWrap.innerHTML = '<div style="color:var(--muted); font-size:12.5px; margin-bottom:4px;">'+escapeHtml(box.category||'Other')+'</div><div style="font-family:var(--font-head); font-size:21px; color:#A3382E;">-₱'+(+box.amount||0).toFixed(2)+'</div>';
       body.appendChild(exWrap);
     } else if(box.kind === 'donut'){
       body.appendChild(renderDonutView(tab));
@@ -983,7 +983,7 @@ function renderFinanceView(box){
   var balance = income - expense;
 
   var stats = document.createElement('div'); stats.className = 'finance-stats';
-  stats.innerHTML = '<div><b>$'+income.toFixed(2)+'</b>Income</div><div><b>$'+expense.toFixed(2)+'</b>Expenses</div><div><b style="color:'+(balance>=0?'#3E7A4B':'#A3382E')+'">$'+balance.toFixed(2)+'</b>Balance</div>';
+  stats.innerHTML = '<div><b>₱'+income.toFixed(2)+'</b>Income</div><div><b>₱'+expense.toFixed(2)+'</b>Expenses</div><div><b style="color:'+(balance>=0?'#3E7A4B':'#A3382E')+'">₱'+balance.toFixed(2)+'</b>Balance</div>';
   wrap.appendChild(stats);
 
   var byCat = {};
