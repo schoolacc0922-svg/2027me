@@ -67,7 +67,7 @@ img{max-width:100%; display:block;}
 .btn-row{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;}
 
 .add-box-wrap{position:relative;}
-.add-box-dropdown{position:absolute; top:calc(100% + 6px); left:0; background:var(--surface); border:1px solid var(--line); border-radius:8px; box-shadow:0 6px 20px rgba(0,0,0,.12); display:none; min-width:180px; z-index:20; overflow:hidden;}
+.add-box-dropdown{position:absolute; top:calc(100% + 6px); left:0; background:var(--surface); border:1px solid var(--line); border-radius:8px; box-shadow:0 6px 20px rgba(0,0,0,.12); display:none; min-width:200px; z-index:20; overflow:hidden;}
 .add-box-dropdown.open{display:block;}
 .add-box-dropdown button{display:block; width:100%; text-align:left; background:none; border:0; padding:10px 14px; font-size:13.5px;}
 .add-box-dropdown button:hover{background:var(--bg);}
@@ -111,6 +111,11 @@ img{max-width:100%; display:block;}
 .finance-stats b{font-family:var(--font-head); font-size:16px; display:block;}
 .pie-wrap{display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:10px;}
 .pie{width:110px; height:110px; border-radius:50%; flex-shrink:0;}
+.donut-wrap{position:relative; width:118px; height:118px; flex-shrink:0;}
+.donut-ring{width:100%; height:100%; border-radius:50%;}
+.donut-hole{position:absolute; inset:22%; background:var(--surface); border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;}
+.donut-hole .amt{font-family:var(--font-head); font-size:15px; font-weight:600; line-height:1.2;}
+.donut-hole .lbl{font-size:9px; color:var(--muted);}
 .pie-legend{display:flex; flex-direction:column; gap:5px; font-size:12px;}
 .pie-legend span.swatch{display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:6px;}
 .entry-list-view{display:flex; flex-direction:column; gap:5px; margin-top:8px; font-size:12.5px;}
@@ -175,8 +180,8 @@ hr.divider{border:none; border-top:1px solid var(--line); margin:18px 0;}
 .editor-overlay{position:fixed; top:50%; left:50%; transform:translate(-50%,-45%); opacity:0; pointer-events:none; background:var(--surface); width:480px; max-width:92vw; max-height:88vh; overflow-y:auto; border-radius:10px; padding:26px; z-index:60; transition:opacity .18s, transform .18s;}
 .editor-overlay.visible{opacity:1; pointer-events:auto; transform:translate(-50%,-50%);}
 .editor-overlay h2{font-family:var(--font-head); margin-top:0; font-size:19px;}
-.kind-row{display:flex; gap:8px; margin-bottom:16px;}
-.kind-row button{flex:1; padding:10px 6px; border-radius:8px; border:1px solid var(--line); background:var(--bg); font-size:12.5px;}
+.kind-row{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;}
+.kind-row button{flex:1 1 28%; padding:10px 6px; border-radius:8px; border:1px solid var(--line); background:var(--bg); font-size:12.5px;}
 .kind-row button.selected{border-color:var(--accent); color:var(--accent); font-weight:600;}
 .image-drop{border:1px dashed var(--line); border-radius:8px; min-height:100px; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:12.5px; margin-bottom:8px; overflow:hidden;}
 .image-drop.has-image{border-style:solid; padding:0;}
@@ -393,6 +398,8 @@ hr.divider{border:none; border-top:1px solid var(--line); margin:18px 0;}
     <button type="button" id="kindNoteBtn">Note</button>
     <button type="button" id="kindChecklistBtn">Checklist</button>
     <button type="button" id="kindFinanceBtn">Finance</button>
+    <button type="button" id="kindExpenseBtn">Expense entry</button>
+    <button type="button" id="kindDonutBtn">Donut chart</button>
   </div>
   <div class="field"><label for="boxTitleInput">Title</label><input type="text" id="boxTitleInput"></div>
   <div class="field"><label for="boxDateInput">Date (optional)</label><input type="date" id="boxDateInput"></div>
@@ -431,6 +438,15 @@ hr.divider{border:none; border-top:1px solid var(--line); margin:18px 0;}
     <button class="btn small" id="addEntryBtn" type="button">+ Add entry</button>
   </div>
 
+  <div id="expenseFields" style="display:none;">
+    <div class="field"><label for="expenseAmountInput">Amount</label><input type="number" id="expenseAmountInput" step="0.01" placeholder="0.00"></div>
+    <div class="field"><label for="expenseCategoryInput">Category</label><input type="text" id="expenseCategoryInput" placeholder="e.g. Food, Transport, Rent"></div>
+  </div>
+
+  <div id="donutFields" style="display:none;">
+    <p class="help-text">This box automatically charts every "Expense entry" box in this same tab — there's nothing to fill in here. Give it a title like "Spending breakdown" above.</p>
+  </div>
+
   <div class="btn-row">
     <button class="btn primary" id="boxSaveBtn">Save</button>
     <button class="btn" id="boxCancelBtn">Cancel</button>
@@ -440,7 +456,7 @@ hr.divider{border:none; border-top:1px solid var(--line); margin:18px 0;}
 <div class="editor-overlay" id="tabEditor">
   <h2 id="tabEditorHeading">Add a tab</h2>
   <div class="field"><label for="tabNameInput">Name</label><input type="text" id="tabNameInput"></div>
-  <p class="locked-note" id="tabLockedNote" style="display:none;">This tab's name can't be changed.</p>
+  <p class="locked-note" id="tabLockedNote" style="display:none;">This tab can't be deleted, but you can rename it, give it a new icon, or change anything else about it.</p>
   <div class="field"><label for="tabIconInput">Icon (one character or symbol)</label><input type="text" id="tabIconInput" maxlength="4"></div>
   <div class="field">
     <label>Cover photo (optional)</label>
@@ -506,7 +522,7 @@ function testStorage(){
   } catch(e){ return false; }
 }
 
-function emptyBox(kind){ return { id: uid(), kind: kind, title:'', date:'', description:'', image:'', items:[], entries:[] }; }
+function emptyBox(kind){ return { id: uid(), kind: kind, title:'', date:'', description:'', image:'', items:[], entries:[], amount:0, category:'' }; }
 
 function defaultState(){
   return {
@@ -538,6 +554,8 @@ function normalizeState(s){
   s.tabs.forEach(function(t){
     if(typeof t.calendarView === 'undefined') t.calendarView = false;
     (t.boxes||[]).forEach(function(b){
+      if(typeof b.amount === 'undefined') b.amount = 0;
+      if(typeof b.category === 'undefined') b.category = '';
       if(!b.items) b.items = [];
       if(!b.entries) b.entries = [];
       if(typeof b.description === 'undefined') b.description = '';
@@ -716,7 +734,7 @@ function renderMain(){
     var addWrap = document.createElement('div'); addWrap.className = 'add-box-wrap';
     var addBtn = document.createElement('button'); addBtn.className = 'btn accent'; addBtn.textContent = '+ Add a box';
     var dropdown = document.createElement('div'); dropdown.className = 'add-box-dropdown';
-    [['note','Note (title, text, photo)'],['checklist','Checklist'],['finance','Finance tracker']].forEach(function(pair){
+    [['note','Note (title, text, photo)'],['checklist','Checklist'],['finance','Finance tracker'],['expense','Expense entry'],['donut','Donut chart (auto)']].forEach(function(pair){
       var opt = document.createElement('button'); opt.type = 'button'; opt.textContent = pair[1];
       opt.addEventListener('click', function(){ dropdown.classList.remove('open'); openBoxEditor(tab.id, null, pair[0], selectedDate[tab.id] || ''); });
       dropdown.appendChild(opt);
@@ -793,7 +811,13 @@ function renderHomeDashboard(root){
   dash.appendChild(cols);
 
   var focusCard = document.createElement('div'); focusCard.className = 'dash-card'; focusCard.style.marginBottom = '22px';
-  focusCard.innerHTML = '<h3>Focus timer</h3><div class="focus-display" id="focusDisplay">25:00</div><div class="btn-row" style="justify-content:center;"><button class="btn small" id="focusStart">▶ Start</button><button class="btn small" id="focusPause">Ⅱ Pause</button><button class="btn small" id="focusReset">↺ Reset</button></div>';
+  focusCard.innerHTML = '<h3>Focus timer</h3><div class="focus-display" id="focusDisplay">25:00</div>'
+    + '<div class="btn-row" style="justify-content:center; align-items:center;">'
+    + '<input type="number" id="focusMinutesInput" min="1" max="180" value="'+Math.round(focusSeconds/60)+'" style="width:56px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; font-size:12.5px; text-align:center;">'
+    + '<span style="font-size:11.5px; color:var(--muted);">min</span>'
+    + '<button class="btn small" id="focusSetBtn" type="button">Set</button>'
+    + '</div>'
+    + '<div class="btn-row" style="justify-content:center;"><button class="btn small" id="focusStart">▶ Start</button><button class="btn small" id="focusPause">Ⅱ Pause</button><button class="btn small" id="focusReset">↺ Reset</button></div>';
   dash.appendChild(focusCard);
 
   root.appendChild(dash);
@@ -801,6 +825,14 @@ function renderHomeDashboard(root){
   document.getElementById('focusStart').addEventListener('click', startFocus);
   document.getElementById('focusPause').addEventListener('click', pauseFocus);
   document.getElementById('focusReset').addEventListener('click', resetFocus);
+  document.getElementById('focusSetBtn').addEventListener('click', function(){
+    pauseFocus();
+    var mins = parseInt(document.getElementById('focusMinutesInput').value, 10);
+    if(!mins || mins < 1) mins = 25;
+    if(mins > 180) mins = 180;
+    focusSeconds = mins * 60;
+    updateFocusDisplay();
+  });
 }
 function updateFocusDisplay(){
   var el = document.getElementById('focusDisplay');
@@ -815,7 +847,14 @@ function startFocus(){
   }, 1000);
 }
 function pauseFocus(){ if(focusTimer){ clearInterval(focusTimer); focusTimer = null; } }
-function resetFocus(){ pauseFocus(); focusSeconds = 1500; updateFocusDisplay(); }
+function resetFocus(){
+  pauseFocus();
+  var input = document.getElementById('focusMinutesInput');
+  var mins = input ? parseInt(input.value, 10) : 25;
+  if(!mins || mins < 1) mins = 25;
+  focusSeconds = mins * 60;
+  updateFocusDisplay();
+}
 
 function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 
@@ -901,6 +940,12 @@ function renderGrid(tab){
       body.appendChild(list);
     } else if(box.kind === 'finance'){
       body.appendChild(renderFinanceView(box));
+    } else if(box.kind === 'expense'){
+      var exWrap = document.createElement('div');
+      exWrap.innerHTML = '<div style="color:var(--muted); font-size:12.5px; margin-bottom:4px;">'+escapeHtml(box.category||'Other')+'</div><div style="font-family:var(--font-head); font-size:21px; color:#A3382E;">-$'+(+box.amount||0).toFixed(2)+'</div>';
+      body.appendChild(exWrap);
+    } else if(box.kind === 'donut'){
+      body.appendChild(renderDonutView(tab));
     } else if(box.description){
       var p = document.createElement('div'); p.className = 'box-desc'; p.innerHTML = box.description;
       body.appendChild(p);
@@ -980,6 +1025,45 @@ function renderFinanceView(box){
   return wrap;
 }
 
+function renderDonutView(tab){
+  var wrap = document.createElement('div');
+  var expenseBoxes = tab.boxes.filter(function(b){ return b.kind === 'expense'; });
+  var total = expenseBoxes.reduce(function(s,b){ return s + (+b.amount||0); }, 0);
+  var byCat = {};
+  expenseBoxes.forEach(function(b){
+    var cat = b.category || 'Other';
+    byCat[cat] = (byCat[cat] || 0) + (+b.amount || 0);
+  });
+  var cats = Object.keys(byCat);
+  if(!cats.length){
+    var none = document.createElement('p'); none.className = 'empty-note';
+    none.textContent = 'Add an "Expense entry" box in this tab and it will show up here automatically.';
+    wrap.appendChild(none);
+    return wrap;
+  }
+  var baseHue = hexToHue(getPalette().accent);
+  var segments = [], pos = 0, legend = document.createElement('div'); legend.className = 'pie-legend';
+  cats.forEach(function(cat, idx){
+    var pct = total > 0 ? (byCat[cat] / total * 100) : 0;
+    var color = 'hsl(' + Math.round((baseHue + idx*137.508) % 360) + ',55%,46%)';
+    segments.push(color + ' ' + pos.toFixed(2) + '% ' + (pos+pct).toFixed(2) + '%');
+    pos += pct;
+    var row = document.createElement('div');
+    row.innerHTML = '<span class="swatch" style="background:'+color+'"></span>'+escapeHtml(cat)+' — $'+byCat[cat].toFixed(2);
+    legend.appendChild(row);
+  });
+  var pieWrap = document.createElement('div'); pieWrap.className = 'pie-wrap';
+  var donutOuter = document.createElement('div'); donutOuter.className = 'donut-wrap';
+  var ring = document.createElement('div'); ring.className = 'donut-ring';
+  ring.style.background = 'conic-gradient(' + segments.join(', ') + ')';
+  var hole = document.createElement('div'); hole.className = 'donut-hole';
+  hole.innerHTML = '<span class="amt">$'+total.toFixed(2)+'</span><span class="lbl">total</span>';
+  donutOuter.appendChild(ring); donutOuter.appendChild(hole);
+  pieWrap.appendChild(donutOuter); pieWrap.appendChild(legend);
+  wrap.appendChild(pieWrap);
+  return wrap;
+}
+
 function hexToHue(hex){
   try {
     var r = parseInt(hex.slice(1,3),16)/255, g = parseInt(hex.slice(3,5),16)/255, b = parseInt(hex.slice(5,7),16)/255;
@@ -1011,6 +1095,7 @@ function renderSearchResults(root, q){
       var haystacks = [box.title || '', (box.description||'').replace(/<[^>]+>/g,' ')];
       (box.items||[]).forEach(function(it){ haystacks.push(it.text||''); });
       (box.entries||[]).forEach(function(e){ haystacks.push(e.label||'' , e.category||''); });
+      haystacks.push(box.category||'');
       var text = haystacks.join(' ').toLowerCase();
       if(text.includes(lower)){
         var snippet = box.kind === 'note' ? (box.description||'').replace(/<[^>]+>/g,' ') : (box.items||[]).map(function(i){return i.text;}).concat((box.entries||[]).map(function(e){return e.label;})).join(', ');
@@ -1058,6 +1143,8 @@ function openBoxEditor(tabId, boxId, kind, presetDate){
   document.getElementById('boxTitleInput').value = box ? box.title : '';
   document.getElementById('boxDateInput').value = box ? (box.date || '') : (presetDate || '');
   document.getElementById('boxDescInput').innerHTML = box ? (box.description || '') : '';
+  document.getElementById('expenseAmountInput').value = box ? (box.amount || '') : '';
+  document.getElementById('expenseCategoryInput').value = box ? (box.category || '') : '';
   updateImagePreview('boxImagePreview', pendingImage);
   setBoxKindUI(pendingBoxKind);
   renderItemsEditor();
@@ -1070,9 +1157,13 @@ function setBoxKindUI(kind){
   document.getElementById('kindNoteBtn').classList.toggle('selected', kind === 'note');
   document.getElementById('kindChecklistBtn').classList.toggle('selected', kind === 'checklist');
   document.getElementById('kindFinanceBtn').classList.toggle('selected', kind === 'finance');
+  document.getElementById('kindExpenseBtn').classList.toggle('selected', kind === 'expense');
+  document.getElementById('kindDonutBtn').classList.toggle('selected', kind === 'donut');
   document.getElementById('noteFields').style.display = kind === 'note' ? 'block' : 'none';
   document.getElementById('checklistFields').style.display = kind === 'checklist' ? 'block' : 'none';
   document.getElementById('financeFields').style.display = kind === 'finance' ? 'block' : 'none';
+  document.getElementById('expenseFields').style.display = kind === 'expense' ? 'block' : 'none';
+  document.getElementById('donutFields').style.display = kind === 'donut' ? 'block' : 'none';
 }
 
 function renderItemsEditor(){
@@ -1118,7 +1209,6 @@ function openTabEditor(tabId){
   pendingTabImage = tab ? (tab.image || '') : '';
   document.getElementById('tabEditorHeading').textContent = tab ? 'Edit tab' : 'Add a tab';
   document.getElementById('tabNameInput').value = tab ? tab.name : '';
-  document.getElementById('tabNameInput').disabled = !!(tab && tab.locked);
   document.getElementById('tabLockedNote').style.display = (tab && tab.locked) ? 'block' : 'none';
   document.getElementById('tabIconInput').value = tab ? (tab.icon || '◇') : '✦';
   updateImagePreview('tabImagePreview', pendingTabImage);
@@ -1169,6 +1259,8 @@ function bindStaticEvents(){
   document.getElementById('kindNoteBtn').addEventListener('click', function(){ setBoxKindUI('note'); });
   document.getElementById('kindChecklistBtn').addEventListener('click', function(){ setBoxKindUI('checklist'); });
   document.getElementById('kindFinanceBtn').addEventListener('click', function(){ setBoxKindUI('finance'); });
+  document.getElementById('kindExpenseBtn').addEventListener('click', function(){ setBoxKindUI('expense'); });
+  document.getElementById('kindDonutBtn').addEventListener('click', function(){ setBoxKindUI('donut'); });
   document.getElementById('boxImageInput').addEventListener('change', function(e){ handleImageFile(e.target.files[0], function(d){ pendingImage = d; updateImagePreview('boxImagePreview', pendingImage); }); });
   document.getElementById('boxImageRemoveBtn').addEventListener('click', function(){ pendingImage = ''; updateImagePreview('boxImagePreview',''); });
   document.getElementById('addItemBtn').addEventListener('click', function(){ pendingItems.push({id:uid(), text:''}); renderItemsEditor(); });
@@ -1192,6 +1284,8 @@ function bindStaticEvents(){
     var description = descText ? descHtml : '';
     var items = pendingItems.filter(function(i){ return i.text.trim(); }).map(function(i){ return {id:i.id, text:i.text.trim(), done:false}; });
     var entries = pendingEntries.filter(function(e){ return (e.label||'').trim(); }).map(function(e){ return {id:e.id, label:e.label.trim(), amount:+e.amount||0, type:e.type||'expense', category:(e.category||'').trim()||'Other'}; });
+    var expAmount = +document.getElementById('expenseAmountInput').value || 0;
+    var expCategory = document.getElementById('expenseCategoryInput').value.trim() || 'Other';
 
     if(editingBox.boxId){
       var box = tab.boxes.find(function(b){ return b.id === editingBox.boxId; });
@@ -1199,12 +1293,14 @@ function bindStaticEvents(){
       if(box.kind === 'note'){ box.description = description; box.image = pendingImage; }
       else if(box.kind === 'checklist'){ items.forEach(function(ni){ var old=(box.items||[]).find(function(oi){return oi.id===ni.id;}); if(old) ni.done = old.done; }); box.items = items; }
       else if(box.kind === 'finance'){ box.entries = entries; }
+      else if(box.kind === 'expense'){ box.amount = expAmount; box.category = expCategory; }
     } else {
       var newBox = emptyBox(pendingBoxKind);
       newBox.title = title; newBox.date = date;
       if(pendingBoxKind === 'note'){ newBox.description = description; newBox.image = pendingImage; }
       else if(pendingBoxKind === 'checklist'){ newBox.items = items; }
       else if(pendingBoxKind === 'finance'){ newBox.entries = entries; }
+      else if(pendingBoxKind === 'expense'){ newBox.amount = expAmount; newBox.category = expCategory; }
       tab.boxes.push(newBox);
     }
     persist(); hideOverlay('boxEditor'); renderMain();
@@ -1222,7 +1318,7 @@ function bindStaticEvents(){
     var calView = document.getElementById('calendarViewToggle').checked;
     if(editingTabId){
       var tab = state.tabs.find(function(t){ return t.id === editingTabId; });
-      if(!tab.locked) tab.name = name;
+      tab.name = name;
       tab.icon = icon; tab.image = pendingTabImage; tab.layout = layout; tab.calendarView = calView;
     } else {
       var newTab = { id: uid(), name: name, icon: icon, locked:false, image: pendingTabImage, layout: layout, calendarView: calView, boxes: [] };
