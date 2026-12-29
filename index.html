@@ -986,7 +986,7 @@ function renderFinanceView(box){
   var balColor = balance >= 0 ? '#3E7A4B' : '#A3382E';
 
   var stats = document.createElement('div'); stats.className = 'finance-stats';
-  stats.innerHTML = '<div><b>$'+income.toFixed(2)+'</b>Income</div><div><b>$'+expense.toFixed(2)+'</b>Expenses</div><div><b style="color:'+balColor+'">$'+balance.toFixed(2)+'</b>Balance</div>';
+  stats.innerHTML = '<div><b>₱'+income.toFixed(2)+'</b>Income</div><div><b>₱'+expense.toFixed(2)+'</b>Expenses</div><div><b style="color:'+balColor+'">₱'+balance.toFixed(2)+'</b>Balance</div>';
   wrap.appendChild(stats);
 
   var total = income + expense;
@@ -1003,11 +1003,11 @@ function renderFinanceView(box){
     var ring = document.createElement('div'); ring.className = 'donut-ring';
     ring.style.background = 'conic-gradient(' + segments.join(', ') + ')';
     var hole = document.createElement('div'); hole.className = 'donut-hole';
-    hole.innerHTML = '<span class="amt" style="color:'+balColor+'">$'+balance.toFixed(2)+'</span><span class="lbl">balance</span>';
+    hole.innerHTML = '<span class="amt" style="color:'+balColor+'">₱'+balance.toFixed(2)+'</span><span class="lbl">balance</span>';
     donutOuter.appendChild(ring); donutOuter.appendChild(hole);
 
     var legend = document.createElement('div'); legend.className = 'pie-legend';
-    legend.innerHTML = '<div><span class="swatch" style="background:'+incomeColor+'"></span>Income — $'+income.toFixed(2)+'</div><div><span class="swatch" style="background:'+expenseColor+'"></span>Expenses — $'+expense.toFixed(2)+'</div>';
+    legend.innerHTML = '<div><span class="swatch" style="background:'+incomeColor+'"></span>Income — ₱'+income.toFixed(2)+'</div><div><span class="swatch" style="background:'+expenseColor+'"></span>Expenses — ₱'+expense.toFixed(2)+'</div>';
 
     pieWrap.appendChild(donutOuter); pieWrap.appendChild(legend);
     wrap.appendChild(pieWrap);
@@ -1020,7 +1020,7 @@ function renderFinanceView(box){
     var list = document.createElement('div'); list.className = 'entry-list-view';
     entries.forEach(function(e){
       var row = document.createElement('div'); row.className = 'entry-row-view';
-      row.innerHTML = '<span>'+escapeHtml(e.label)+'</span><span class="amt '+e.type+'">'+(e.type==='expense'?'-':'+')+'$'+(+e.amount||0).toFixed(2)+'</span>';
+      row.innerHTML = '<span>'+escapeHtml(e.label)+'</span><span class="amt '+e.type+'">'+(e.type==='expense'?'-':'+')+'₱'+(+e.amount||0).toFixed(2)+'</span>';
       list.appendChild(row);
     });
     wrap.appendChild(list);
