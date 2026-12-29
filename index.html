@@ -78,7 +78,7 @@ img{max-width:100%; display:block;}
 .box-grid.list .box-image{width:130px; height:96px; flex-shrink:0; border-radius:8px;}
 .box-card{position:relative; background:var(--surface); border:1px solid var(--line); border-top:2px solid var(--accent); border-radius:10px; overflow:hidden;}
 .box-grid.cards .box-card{display:flex; flex-direction:column;}
-.box-image{width:100%; object-fit:cover;}
+.box-image{width:100%; object-fit:contain; background:var(--bg);}
 .box-grid.cards .box-image{height:150px;}
 .box-body{padding:16px; min-width:0; flex:1;}
 .box-date-pill{display:inline-block; font-size:10.5px; color:var(--accent); border:1px solid var(--accent); border-radius:99px; padding:2px 9px; margin-bottom:9px;}
@@ -120,8 +120,8 @@ img{max-width:100%; display:block;}
 .pie-legend span.swatch{display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:6px;}
 .entry-list-view{display:flex; flex-direction:column; gap:5px; margin-top:8px; font-size:12.5px;}
 .entry-row-view{display:flex; justify-content:space-between; gap:8px; border-top:1px solid var(--line); padding-top:5px;}
-.entry-row-view .amt.income{color:#3E7A4B;}
-.entry-row-view .amt.expense{color:#A3382E;}
+.entry-row-view .amt.income{color:var(--income-color, #3E7A4B);}
+.entry-row-view .amt.expense{color:var(--expense-color, #A3382E);}
 
 .calendar-wrap{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:20px;}
 .cal-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;}
@@ -218,7 +218,7 @@ hr.divider{border:none; border-top:1px solid var(--line); margin:18px 0;}
   "meta": {
     "title": "Your Name",
     "tagline": "The 2027 rebrand — your space, your rules.",
-    "colors": { "bg": "#F5EFE6", "surface": "#FFFFFF", "ink": "#2A231E", "muted": "#8B7D6E", "accent": "#7A4150" },
+    "colors": { "bg": "#F5EFE6", "surface": "#FFFFFF", "ink": "#2A231E", "muted": "#8B7D6E", "accent": "#7A4150", "incomeColor": "#3E7A4B", "expenseColor": "#A3382E" },
     "headingFont": "Fraunces",
     "bodyFont": "Inter",
     "darkMode": false,
@@ -355,6 +355,10 @@ hr.divider{border:none; border-top:1px solid var(--line); margin:18px 0;}
   <div class="field"><label>Accent</label><div class="color-row"><input type="color" id="accentPicker"><input type="text" id="accentHex"></div></div>
   <p class="help-text">Dark mode uses its own preset background and text so it stays readable, but keeps your accent color.</p>
 
+  <h2>Finance chart colors</h2>
+  <div class="field"><label>Income</label><div class="color-row"><input type="color" id="incomeColorPicker"><input type="text" id="incomeColorHex"></div></div>
+  <div class="field"><label>Expenses</label><div class="color-row"><input type="color" id="expenseColorPicker"><input type="text" id="expenseColorHex"></div></div>
+
   <h2>Fonts</h2>
   <div class="field"><label for="headingFontInput">Heading font (any Google Font name)</label><input type="text" id="headingFontInput" list="fontSuggestions"></div>
   <div class="field"><label for="bodyFontInput">Body font (any Google Font name)</label><input type="text" id="bodyFontInput" list="fontSuggestions"></div>
@@ -370,8 +374,21 @@ hr.divider{border:none; border-top:1px solid var(--line); margin:18px 0;}
   <p class="help-text" id="passStatusNote"></p>
 
   <hr class="divider">
-  <h2>Saving &amp; backup</h2>
-  <p class="help-text">This page saves automatically to this browser's storage. Some hosts reset that storage every time the page loads — if that's happening to you, export a backup below after editing, and restore it whenever you need to.</p>
+  <h2>Sync across devices</h2>
+  <p class="help-text">Keeps your other device up to date using your GitHub repo directly — no files to download or transfer. Set this up once on each device, then just click Push on one and Pull on the other.</p>
+  <div class="field"><label for="ghTokenInput">GitHub personal access token</label><input type="password" id="ghTokenInput" placeholder="ghp_... or github_pat_..."></div>
+  <div class="field"><label for="ghRepoInput">Repository</label><input type="text" id="ghRepoInput" placeholder="yourusername/yourusername.github.io"></div>
+  <div class="field"><label for="ghPathInput">File name to store your data in</label><input type="text" id="ghPathInput" placeholder="data.json"></div>
+  <div class="btn-row">
+    <button class="btn accent" id="ghPushBtn" type="button">↑ Push to GitHub</button>
+    <button class="btn" id="ghPullBtn" type="button">↓ Pull from GitHub</button>
+  </div>
+  <p class="help-text" id="ghSyncStatus"></p>
+  <p class="caveat">Use a <b>fine-grained</b> token scoped to only this one repository with "Contents: Read and write" permission — not a classic token with full account access. Create one at github.com → Settings → Developer settings → Personal access tokens → Fine-grained tokens. The token is saved in this browser only, on each device you enter it on; treat it like a password.</p>
+
+  <hr class="divider">
+  <h2>Manual backup</h2>
+  <p class="help-text">This page also saves automatically to this browser's storage. Some hosts reset that storage every time the page loads — if that's happening to you, export a backup below after editing, and restore it whenever you need to.</p>
   <div class="btn-row">
     <button class="btn" id="exportJsonBtn">Export backup (.json)</button>
     <label class="btn" for="importJsonInput">Import backup</label>
@@ -398,8 +415,6 @@ hr.divider{border:none; border-top:1px solid var(--line); margin:18px 0;}
     <button type="button" id="kindNoteBtn">Note</button>
     <button type="button" id="kindChecklistBtn">Checklist</button>
     <button type="button" id="kindFinanceBtn">Finance</button>
-    <button type="button" id="kindExpenseBtn">Expense entry</button>
-    <button type="button" id="kindDonutBtn">Donut chart</button>
   </div>
   <div class="field"><label for="boxTitleInput">Title</label><input type="text" id="boxTitleInput"></div>
   <div class="field"><label for="boxDateInput">Date (optional)</label><input type="date" id="boxDateInput"></div>
@@ -436,15 +451,6 @@ hr.divider{border:none; border-top:1px solid var(--line); margin:18px 0;}
     <label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:8px;">Entries</label>
     <div id="entriesContainer"></div>
     <button class="btn small" id="addEntryBtn" type="button">+ Add entry</button>
-  </div>
-
-  <div id="expenseFields" style="display:none;">
-    <div class="field"><label for="expenseAmountInput">Amount</label><input type="number" id="expenseAmountInput" step="0.01" placeholder="0.00"></div>
-    <div class="field"><label for="expenseCategoryInput">Category</label><input type="text" id="expenseCategoryInput" placeholder="e.g. Food, Transport, Rent"></div>
-  </div>
-
-  <div id="donutFields" style="display:none;">
-    <p class="help-text">This box automatically charts every "Expense entry" box in this same tab — there's nothing to fill in here. Give it a title like "Spending breakdown" above.</p>
   </div>
 
   <div class="btn-row">
@@ -522,11 +528,11 @@ function testStorage(){
   } catch(e){ return false; }
 }
 
-function emptyBox(kind){ return { id: uid(), kind: kind, title:'', date:'', description:'', image:'', items:[], entries:[], amount:0, category:'' }; }
+function emptyBox(kind){ return { id: uid(), kind: kind, title:'', date:'', description:'', image:'', items:[], entries:[] }; }
 
 function defaultState(){
   return {
-    meta: { title:'Your Name', tagline:'A living space.', colors:{bg:'#F5EFE6',surface:'#FFFFFF',ink:'#2A231E',muted:'#8B7D6E',accent:'#7A4150'}, headingFont:'Fraunces', bodyFont:'Inter', darkMode:false, passwordEnabled:false, passwordHash:'' },
+    meta: { title:'Your Name', tagline:'A living space.', colors:{bg:'#F5EFE6',surface:'#FFFFFF',ink:'#2A231E',muted:'#8B7D6E',accent:'#7A4150',incomeColor:'#3E7A4B',expenseColor:'#A3382E'}, headingFont:'Fraunces', bodyFont:'Inter', darkMode:false, passwordEnabled:false, passwordHash:'' },
     activeTabId: 'home',
     tabs: [ { id:'home', name:'Home', icon:'⌂', locked:true, image:'', layout:'cards', calendarView:false, boxes:[] } ]
   };
@@ -551,11 +557,11 @@ function loadState(){
 function normalizeState(s){
   if(!s.meta) s.meta = defaultState().meta;
   if(!s.meta.colors) s.meta.colors = defaultState().meta.colors;
+  if(typeof s.meta.colors.incomeColor === 'undefined') s.meta.colors.incomeColor = '#3E7A4B';
+  if(typeof s.meta.colors.expenseColor === 'undefined') s.meta.colors.expenseColor = '#A3382E';
   s.tabs.forEach(function(t){
     if(typeof t.calendarView === 'undefined') t.calendarView = false;
     (t.boxes||[]).forEach(function(b){
-      if(typeof b.amount === 'undefined') b.amount = 0;
-      if(typeof b.category === 'undefined') b.category = '';
       if(!b.items) b.items = [];
       if(!b.entries) b.entries = [];
       if(typeof b.description === 'undefined') b.description = '';
@@ -598,6 +604,8 @@ function applyTheme(){
   var r = document.documentElement.style;
   r.setProperty('--bg', p.bg); r.setProperty('--surface', p.surface); r.setProperty('--ink', p.ink);
   r.setProperty('--muted', p.muted); r.setProperty('--accent', p.accent);
+  r.setProperty('--income-color', m.colors.incomeColor || '#3E7A4B');
+  r.setProperty('--expense-color', m.colors.expenseColor || '#A3382E');
   r.setProperty('--font-head', '"' + m.headingFont + '", serif');
   r.setProperty('--font-body', '"' + m.bodyFont + '", sans-serif');
   ensureFontLoaded(m.headingFont); ensureFontLoaded(m.bodyFont);
@@ -734,7 +742,7 @@ function renderMain(){
     var addWrap = document.createElement('div'); addWrap.className = 'add-box-wrap';
     var addBtn = document.createElement('button'); addBtn.className = 'btn accent'; addBtn.textContent = '+ Add a box';
     var dropdown = document.createElement('div'); dropdown.className = 'add-box-dropdown';
-    [['note','Note (title, text, photo)'],['checklist','Checklist'],['finance','Finance tracker'],['expense','Expense entry'],['donut','Donut chart (auto)']].forEach(function(pair){
+    [['note','Note (title, text, photo)'],['checklist','Checklist'],['finance','Finance tracker']].forEach(function(pair){
       var opt = document.createElement('button'); opt.type = 'button'; opt.textContent = pair[1];
       opt.addEventListener('click', function(){ dropdown.classList.remove('open'); openBoxEditor(tab.id, null, pair[0], selectedDate[tab.id] || ''); });
       dropdown.appendChild(opt);
@@ -940,12 +948,6 @@ function renderGrid(tab){
       body.appendChild(list);
     } else if(box.kind === 'finance'){
       body.appendChild(renderFinanceView(box));
-    } else if(box.kind === 'expense'){
-      var exWrap = document.createElement('div');
-      exWrap.innerHTML = '<div style="color:var(--muted); font-size:12.5px; margin-bottom:4px;">'+escapeHtml(box.category||'Other')+'</div><div style="font-family:var(--font-head); font-size:21px; color:#A3382E;">-₱'+(+box.amount||0).toFixed(2)+'</div>';
-      body.appendChild(exWrap);
-    } else if(box.kind === 'donut'){
-      body.appendChild(renderDonutView(tab));
     } else if(box.description){
       var p = document.createElement('div'); p.className = 'box-desc'; p.innerHTML = box.description;
       body.appendChild(p);
@@ -981,35 +983,36 @@ function renderFinanceView(box){
   var income = entries.filter(function(e){ return e.type === 'income'; }).reduce(function(s,e){ return s + (+e.amount||0); }, 0);
   var expense = entries.filter(function(e){ return e.type === 'expense'; }).reduce(function(s,e){ return s + (+e.amount||0); }, 0);
   var balance = income - expense;
+  var balColor = balance >= 0 ? '#3E7A4B' : '#A3382E';
 
   var stats = document.createElement('div'); stats.className = 'finance-stats';
-  stats.innerHTML = '<div><b>₱'+income.toFixed(2)+'</b>Income</div><div><b>₱'+expense.toFixed(2)+'</b>Expenses</div><div><b style="color:'+(balance>=0?'#3E7A4B':'#A3382E')+'">₱'+balance.toFixed(2)+'</b>Balance</div>';
+  stats.innerHTML = '<div><b>$'+income.toFixed(2)+'</b>Income</div><div><b>$'+expense.toFixed(2)+'</b>Expenses</div><div><b style="color:'+balColor+'">$'+balance.toFixed(2)+'</b>Balance</div>';
   wrap.appendChild(stats);
 
-  var byCat = {};
-  entries.filter(function(e){ return e.type === 'expense'; }).forEach(function(e){
-    var cat = e.category || 'Other';
-    byCat[cat] = (byCat[cat] || 0) + (+e.amount || 0);
-  });
-  var cats = Object.keys(byCat);
-  if(cats.length){
-    var baseHue = hexToHue(getPalette().accent);
-    var segments = [], pos = 0, legend = document.createElement('div'); legend.className = 'pie-legend';
-    cats.forEach(function(cat, idx){
-      var pct = expense > 0 ? (byCat[cat] / expense * 100) : 0;
-      var color = 'hsl(' + Math.round((baseHue + idx*137.508) % 360) + ',55%,46%)';
-      segments.push(color + ' ' + pos.toFixed(2) + '% ' + (pos+pct).toFixed(2) + '%');
-      pos += pct;
-      var row = document.createElement('div');
-      row.innerHTML = '<span class="swatch" style="background:'+color+'"></span>'+escapeHtml(cat)+' — $'+byCat[cat].toFixed(2);
-      legend.appendChild(row);
-    });
+  var total = income + expense;
+  if(total > 0){
+    var incomeColor = (state.meta.colors && state.meta.colors.incomeColor) || '#3E7A4B';
+    var expenseColor = (state.meta.colors && state.meta.colors.expenseColor) || '#A3382E';
+    var incomePct = income / total * 100;
+    var segments = [];
+    if(income > 0) segments.push(incomeColor + ' 0% ' + incomePct.toFixed(2) + '%');
+    if(expense > 0) segments.push(expenseColor + ' ' + incomePct.toFixed(2) + '% 100%');
+
     var pieWrap = document.createElement('div'); pieWrap.className = 'pie-wrap';
-    var pie = document.createElement('div'); pie.className = 'pie'; pie.style.background = 'conic-gradient(' + segments.join(', ') + ')';
-    pieWrap.appendChild(pie); pieWrap.appendChild(legend);
+    var donutOuter = document.createElement('div'); donutOuter.className = 'donut-wrap';
+    var ring = document.createElement('div'); ring.className = 'donut-ring';
+    ring.style.background = 'conic-gradient(' + segments.join(', ') + ')';
+    var hole = document.createElement('div'); hole.className = 'donut-hole';
+    hole.innerHTML = '<span class="amt" style="color:'+balColor+'">$'+balance.toFixed(2)+'</span><span class="lbl">balance</span>';
+    donutOuter.appendChild(ring); donutOuter.appendChild(hole);
+
+    var legend = document.createElement('div'); legend.className = 'pie-legend';
+    legend.innerHTML = '<div><span class="swatch" style="background:'+incomeColor+'"></span>Income — $'+income.toFixed(2)+'</div><div><span class="swatch" style="background:'+expenseColor+'"></span>Expenses — $'+expense.toFixed(2)+'</div>';
+
+    pieWrap.appendChild(donutOuter); pieWrap.appendChild(legend);
     wrap.appendChild(pieWrap);
   } else {
-    var none = document.createElement('p'); none.className = 'empty-note'; none.textContent = 'No expenses logged yet.';
+    var none = document.createElement('p'); none.className = 'empty-note'; none.textContent = 'Add an entry below to see your chart.';
     wrap.appendChild(none);
   }
 
@@ -1017,50 +1020,11 @@ function renderFinanceView(box){
     var list = document.createElement('div'); list.className = 'entry-list-view';
     entries.forEach(function(e){
       var row = document.createElement('div'); row.className = 'entry-row-view';
-      row.innerHTML = '<span>'+escapeHtml(e.label)+' <span style="color:var(--muted)">('+escapeHtml(e.category||'')+')</span></span><span class="amt '+e.type+'">'+(e.type==='expense'?'-':'+')+'$'+(+e.amount||0).toFixed(2)+'</span>';
+      row.innerHTML = '<span>'+escapeHtml(e.label)+'</span><span class="amt '+e.type+'">'+(e.type==='expense'?'-':'+')+'$'+(+e.amount||0).toFixed(2)+'</span>';
       list.appendChild(row);
     });
     wrap.appendChild(list);
   }
-  return wrap;
-}
-
-function renderDonutView(tab){
-  var wrap = document.createElement('div');
-  var expenseBoxes = tab.boxes.filter(function(b){ return b.kind === 'expense'; });
-  var total = expenseBoxes.reduce(function(s,b){ return s + (+b.amount||0); }, 0);
-  var byCat = {};
-  expenseBoxes.forEach(function(b){
-    var cat = b.category || 'Other';
-    byCat[cat] = (byCat[cat] || 0) + (+b.amount || 0);
-  });
-  var cats = Object.keys(byCat);
-  if(!cats.length){
-    var none = document.createElement('p'); none.className = 'empty-note';
-    none.textContent = 'Add an "Expense entry" box in this tab and it will show up here automatically.';
-    wrap.appendChild(none);
-    return wrap;
-  }
-  var baseHue = hexToHue(getPalette().accent);
-  var segments = [], pos = 0, legend = document.createElement('div'); legend.className = 'pie-legend';
-  cats.forEach(function(cat, idx){
-    var pct = total > 0 ? (byCat[cat] / total * 100) : 0;
-    var color = 'hsl(' + Math.round((baseHue + idx*137.508) % 360) + ',55%,46%)';
-    segments.push(color + ' ' + pos.toFixed(2) + '% ' + (pos+pct).toFixed(2) + '%');
-    pos += pct;
-    var row = document.createElement('div');
-    row.innerHTML = '<span class="swatch" style="background:'+color+'"></span>'+escapeHtml(cat)+' — $'+byCat[cat].toFixed(2);
-    legend.appendChild(row);
-  });
-  var pieWrap = document.createElement('div'); pieWrap.className = 'pie-wrap';
-  var donutOuter = document.createElement('div'); donutOuter.className = 'donut-wrap';
-  var ring = document.createElement('div'); ring.className = 'donut-ring';
-  ring.style.background = 'conic-gradient(' + segments.join(', ') + ')';
-  var hole = document.createElement('div'); hole.className = 'donut-hole';
-  hole.innerHTML = '<span class="amt">$'+total.toFixed(2)+'</span><span class="lbl">total</span>';
-  donutOuter.appendChild(ring); donutOuter.appendChild(hole);
-  pieWrap.appendChild(donutOuter); pieWrap.appendChild(legend);
-  wrap.appendChild(pieWrap);
   return wrap;
 }
 
@@ -1095,7 +1059,6 @@ function renderSearchResults(root, q){
       var haystacks = [box.title || '', (box.description||'').replace(/<[^>]+>/g,' ')];
       (box.items||[]).forEach(function(it){ haystacks.push(it.text||''); });
       (box.entries||[]).forEach(function(e){ haystacks.push(e.label||'' , e.category||''); });
-      haystacks.push(box.category||'');
       var text = haystacks.join(' ').toLowerCase();
       if(text.includes(lower)){
         var snippet = box.kind === 'note' ? (box.description||'').replace(/<[^>]+>/g,' ') : (box.items||[]).map(function(i){return i.text;}).concat((box.entries||[]).map(function(e){return e.label;})).join(', ');
@@ -1143,8 +1106,6 @@ function openBoxEditor(tabId, boxId, kind, presetDate){
   document.getElementById('boxTitleInput').value = box ? box.title : '';
   document.getElementById('boxDateInput').value = box ? (box.date || '') : (presetDate || '');
   document.getElementById('boxDescInput').innerHTML = box ? (box.description || '') : '';
-  document.getElementById('expenseAmountInput').value = box ? (box.amount || '') : '';
-  document.getElementById('expenseCategoryInput').value = box ? (box.category || '') : '';
   updateImagePreview('boxImagePreview', pendingImage);
   setBoxKindUI(pendingBoxKind);
   renderItemsEditor();
@@ -1157,13 +1118,9 @@ function setBoxKindUI(kind){
   document.getElementById('kindNoteBtn').classList.toggle('selected', kind === 'note');
   document.getElementById('kindChecklistBtn').classList.toggle('selected', kind === 'checklist');
   document.getElementById('kindFinanceBtn').classList.toggle('selected', kind === 'finance');
-  document.getElementById('kindExpenseBtn').classList.toggle('selected', kind === 'expense');
-  document.getElementById('kindDonutBtn').classList.toggle('selected', kind === 'donut');
   document.getElementById('noteFields').style.display = kind === 'note' ? 'block' : 'none';
   document.getElementById('checklistFields').style.display = kind === 'checklist' ? 'block' : 'none';
   document.getElementById('financeFields').style.display = kind === 'finance' ? 'block' : 'none';
-  document.getElementById('expenseFields').style.display = kind === 'expense' ? 'block' : 'none';
-  document.getElementById('donutFields').style.display = kind === 'donut' ? 'block' : 'none';
 }
 
 function renderItemsEditor(){
@@ -1194,10 +1151,8 @@ function renderEntriesEditor(){
     type.innerHTML = '<option value="expense">Expense</option><option value="income">Income</option>';
     type.value = entry.type || 'expense';
     type.addEventListener('change', function(){ entry.type = type.value; });
-    var category = document.createElement('input'); category.type = 'text'; category.placeholder = 'Category'; category.value = entry.category || '';
-    category.addEventListener('input', function(){ entry.category = category.value; });
     var del = iconButton('✕','Remove', function(){ pendingEntries.splice(i,1); renderEntriesEditor(); });
-    row.appendChild(label); row.appendChild(amount); row.appendChild(type); row.appendChild(category); row.appendChild(del);
+    row.appendChild(label); row.appendChild(amount); row.appendChild(type); row.appendChild(del);
     container.appendChild(row);
   });
 }
@@ -1245,6 +1200,87 @@ async function hashText(s){
   return Array.prototype.map.call(new Uint8Array(buf), function(b){ return b.toString(16).padStart(2,'0'); }).join('');
 }
 
+// ---------- GitHub sync ----------
+var GH_SYNC_KEY = 'myWorkspaceGithubSync_v1';
+
+function utf8ToBase64(str){
+  var bytes = new TextEncoder().encode(str);
+  var binary = '';
+  bytes.forEach(function(b){ binary += String.fromCharCode(b); });
+  return btoa(binary);
+}
+function base64ToUtf8(b64){
+  var binary = atob(b64.replace(/\n/g,''));
+  var bytes = new Uint8Array(binary.length);
+  for(var i=0;i<binary.length;i++) bytes[i] = binary.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+function loadGithubSettings(){
+  try { var raw = safeGet(GH_SYNC_KEY); if(raw) return JSON.parse(raw); } catch(e){}
+  return { token:'', repo:'', path:'data.json' };
+}
+function saveGithubSettings(token, repo, path){
+  safeSet(GH_SYNC_KEY, JSON.stringify({ token:token, repo:repo, path:path }));
+}
+
+function githubFields(){
+  return {
+    token: document.getElementById('ghTokenInput').value.trim(),
+    repo: document.getElementById('ghRepoInput').value.trim(),
+    path: document.getElementById('ghPathInput').value.trim() || 'data.json'
+  };
+}
+
+function githubRequest(method, token, repo, path, body){
+  var url = 'https://api.github.com/repos/' + repo + '/contents/' + encodeURIComponent(path);
+  var opts = { method: method, headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json' } };
+  if(body) opts.body = JSON.stringify(body);
+  return fetch(url, opts);
+}
+
+async function pushToGitHub(){
+  var f = githubFields();
+  var statusEl = document.getElementById('ghSyncStatus');
+  if(!f.token || !f.repo){ statusEl.textContent = 'Enter your token and repository first.'; return; }
+  statusEl.textContent = 'Pushing…';
+  try {
+    var sha = null;
+    var getRes = await githubRequest('GET', f.token, f.repo, f.path);
+    if(getRes.status === 200){ var getData = await getRes.json(); sha = getData.sha; }
+    else if(getRes.status !== 404){ var ge = await getRes.json().catch(function(){return {};}); throw new Error(ge.message || ('GitHub said status ' + getRes.status)); }
+    var content = utf8ToBase64(JSON.stringify(state));
+    var putBody = { message: 'Update workspace data', content: content };
+    if(sha) putBody.sha = sha;
+    var putRes = await githubRequest('PUT', f.token, f.repo, f.path, putBody);
+    if(!putRes.ok){ var pe = await putRes.json().catch(function(){return {};}); throw new Error(pe.message || ('GitHub said status ' + putRes.status)); }
+    saveGithubSettings(f.token, f.repo, f.path);
+    statusEl.textContent = 'Pushed just now. Open this page on your other device and click Pull.';
+  } catch(err){ statusEl.textContent = 'Could not push: ' + err.message; }
+}
+
+async function pullFromGitHub(){
+  var f = githubFields();
+  var statusEl = document.getElementById('ghSyncStatus');
+  if(!f.token || !f.repo){ statusEl.textContent = 'Enter your token and repository first.'; return; }
+  statusEl.textContent = 'Pulling…';
+  try {
+    var getRes = await githubRequest('GET', f.token, f.repo, f.path);
+    if(getRes.status === 404){ statusEl.textContent = 'No synced data found yet — push from your other device first.'; return; }
+    if(!getRes.ok){ var ge = await getRes.json().catch(function(){return {};}); throw new Error(ge.message || ('GitHub said status ' + getRes.status)); }
+    var data = await getRes.json();
+    var json = base64ToUtf8(data.content);
+    var parsed = JSON.parse(json);
+    if(!parsed.tabs || !parsed.meta) throw new Error('That file doesn\u2019t look like workspace data.');
+    if(!confirm('Replace everything on this device with the version from GitHub?')) { statusEl.textContent = ''; return; }
+    state = normalizeState(parsed);
+    if(!state.activeTabId && state.tabs[0]) state.activeTabId = state.tabs[0].id;
+    saveGithubSettings(f.token, f.repo, f.path);
+    persist(); applyTheme(); renderSidebar(); renderMain();
+    statusEl.textContent = 'Pulled just now.';
+  } catch(err){ statusEl.textContent = 'Could not pull: ' + err.message; }
+}
+
 // ---------- Static events ----------
 function bindStaticEvents(){
   document.getElementById('globalSearch').addEventListener('input', function(){ renderMain(); });
@@ -1252,6 +1288,8 @@ function bindStaticEvents(){
   document.getElementById('editToggleBtn').addEventListener('click', function(){ editMode = !editMode; applyTheme(); renderSidebar(); renderMain(); });
   document.getElementById('darkToggleBtn').addEventListener('click', function(){ state.meta.darkMode = !state.meta.darkMode; persist(); applyTheme(); renderSidebar(); renderMain(); });
   document.getElementById('settingsBtn').addEventListener('click', openSettingsDrawer);
+  document.getElementById('ghPushBtn').addEventListener('click', pushToGitHub);
+  document.getElementById('ghPullBtn').addEventListener('click', pullFromGitHub);
   document.getElementById('drawerCloseBtn').addEventListener('click', function(){ document.getElementById('settingsDrawer').classList.remove('visible'); document.getElementById('backdrop').classList.remove('visible'); });
   document.getElementById('mobileMenuBtn').addEventListener('click', function(){ document.getElementById('sidebar').classList.toggle('open'); });
   document.getElementById('backdrop').addEventListener('click', closeAllOverlays);
@@ -1259,8 +1297,6 @@ function bindStaticEvents(){
   document.getElementById('kindNoteBtn').addEventListener('click', function(){ setBoxKindUI('note'); });
   document.getElementById('kindChecklistBtn').addEventListener('click', function(){ setBoxKindUI('checklist'); });
   document.getElementById('kindFinanceBtn').addEventListener('click', function(){ setBoxKindUI('finance'); });
-  document.getElementById('kindExpenseBtn').addEventListener('click', function(){ setBoxKindUI('expense'); });
-  document.getElementById('kindDonutBtn').addEventListener('click', function(){ setBoxKindUI('donut'); });
   document.getElementById('boxImageInput').addEventListener('change', function(e){ handleImageFile(e.target.files[0], function(d){ pendingImage = d; updateImagePreview('boxImagePreview', pendingImage); }); });
   document.getElementById('boxImageRemoveBtn').addEventListener('click', function(){ pendingImage = ''; updateImagePreview('boxImagePreview',''); });
   document.getElementById('addItemBtn').addEventListener('click', function(){ pendingItems.push({id:uid(), text:''}); renderItemsEditor(); });
@@ -1283,9 +1319,7 @@ function bindStaticEvents(){
     var descText = document.getElementById('boxDescInput').textContent.trim();
     var description = descText ? descHtml : '';
     var items = pendingItems.filter(function(i){ return i.text.trim(); }).map(function(i){ return {id:i.id, text:i.text.trim(), done:false}; });
-    var entries = pendingEntries.filter(function(e){ return (e.label||'').trim(); }).map(function(e){ return {id:e.id, label:e.label.trim(), amount:+e.amount||0, type:e.type||'expense', category:(e.category||'').trim()||'Other'}; });
-    var expAmount = +document.getElementById('expenseAmountInput').value || 0;
-    var expCategory = document.getElementById('expenseCategoryInput').value.trim() || 'Other';
+    var entries = pendingEntries.filter(function(e){ return (e.label||'').trim(); }).map(function(e){ return {id:e.id, label:e.label.trim(), amount:+e.amount||0, type:e.type||'expense'}; });
 
     if(editingBox.boxId){
       var box = tab.boxes.find(function(b){ return b.id === editingBox.boxId; });
@@ -1293,14 +1327,12 @@ function bindStaticEvents(){
       if(box.kind === 'note'){ box.description = description; box.image = pendingImage; }
       else if(box.kind === 'checklist'){ items.forEach(function(ni){ var old=(box.items||[]).find(function(oi){return oi.id===ni.id;}); if(old) ni.done = old.done; }); box.items = items; }
       else if(box.kind === 'finance'){ box.entries = entries; }
-      else if(box.kind === 'expense'){ box.amount = expAmount; box.category = expCategory; }
     } else {
       var newBox = emptyBox(pendingBoxKind);
       newBox.title = title; newBox.date = date;
       if(pendingBoxKind === 'note'){ newBox.description = description; newBox.image = pendingImage; }
       else if(pendingBoxKind === 'checklist'){ newBox.items = items; }
       else if(pendingBoxKind === 'finance'){ newBox.entries = entries; }
-      else if(pendingBoxKind === 'expense'){ newBox.amount = expAmount; newBox.category = expCategory; }
       tab.boxes.push(newBox);
     }
     persist(); hideOverlay('boxEditor'); renderMain();
@@ -1338,6 +1370,8 @@ function bindStaticEvents(){
   bindColorPair('inkHex','inkPicker','ink');
   bindColorPair('mutedHex','mutedPicker','muted');
   bindColorPair('accentHex','accentPicker','accent');
+  bindColorPair('incomeColorHex','incomeColorPicker','incomeColor');
+  bindColorPair('expenseColorHex','expenseColorPicker','expenseColor');
   document.getElementById('siteTitleInput').addEventListener('input', function(e){ state.meta.title = e.target.value; persist(); applyTheme(); });
   document.getElementById('siteTaglineInput').addEventListener('input', function(e){ state.meta.tagline = e.target.value; persist(); applyTheme(); });
   document.getElementById('headingFontInput').addEventListener('change', function(e){ state.meta.headingFont = e.target.value.trim() || 'Fraunces'; persist(); applyTheme(); });
@@ -1450,11 +1484,18 @@ function openSettingsDrawer(){
   document.getElementById('siteTaglineInput').value = m.tagline;
   setColorFields('bgHex','bgPicker', c.bg); setColorFields('surfaceHex','surfacePicker', c.surface);
   setColorFields('inkHex','inkPicker', c.ink); setColorFields('mutedHex','mutedPicker', c.muted); setColorFields('accentHex','accentPicker', c.accent);
+  setColorFields('incomeColorHex','incomeColorPicker', c.incomeColor || '#3E7A4B');
+  setColorFields('expenseColorHex','expenseColorPicker', c.expenseColor || '#A3382E');
   document.getElementById('headingFontInput').value = m.headingFont;
   document.getElementById('bodyFontInput').value = m.bodyFont;
   document.getElementById('passLockToggle').checked = !!m.passwordEnabled;
   document.getElementById('passPassInput').value = '';
   updatePassStatus();
+  var gh = loadGithubSettings();
+  document.getElementById('ghTokenInput').value = gh.token || '';
+  document.getElementById('ghRepoInput').value = gh.repo || '';
+  document.getElementById('ghPathInput').value = gh.path || 'data.json';
+  document.getElementById('ghSyncStatus').textContent = '';
   document.getElementById('settingsDrawer').classList.add('visible');
   document.getElementById('backdrop').classList.add('visible');
 }
@@ -1467,7 +1508,7 @@ function toPickerHex(h){
 }
 function bindColorPair(hexId, pickerId, key){
   var hexEl = document.getElementById(hexId), pickEl = document.getElementById(pickerId);
-  function apply(val){ if(!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(val)) return; state.meta.colors[key] = val; persist(); applyTheme(); }
+  function apply(val){ if(!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(val)) return; state.meta.colors[key] = val; persist(); applyTheme(); renderMain(); }
   hexEl.addEventListener('change', function(e){ var v = e.target.value.trim(); apply(v); pickEl.value = toPickerHex(v); });
   pickEl.addEventListener('input', function(e){ hexEl.value = e.target.value; apply(e.target.value); });
 }
