@@ -1293,9 +1293,9 @@ function githubFields(){
   };
 }
 
-function githubRequest(method, token, repo, path, body){
+function githubRequest(method, token, repo, path, body, accept){
   var url = 'https://api.github.com/repos/' + repo + '/contents/' + encodeURIComponent(path);
-  var opts = { method: method, headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json' } };
+  var opts = { method: method, headers: { 'Authorization': 'Bearer ' + token, 'Accept': accept || 'application/vnd.github+json' } };
   if(body) opts.body = JSON.stringify(body);
   return fetch(url, opts);
 }
@@ -1326,11 +1326,11 @@ async function pullFromGitHub(){
   if(!f.token || !f.repo){ statusEl.textContent = 'Enter your token and repository first.'; return; }
   statusEl.textContent = 'Pulling…';
   try {
-    var getRes = await githubRequest('GET', f.token, f.repo, f.path);
+    var getRes = await githubRequest('GET', f.token, f.repo, f.path, null, 'application/vnd.github.raw');
     if(getRes.status === 404){ statusEl.textContent = 'No synced data found yet — push from your other device first.'; return; }
     if(!getRes.ok){ var ge = await getRes.json().catch(function(){return {};}); throw new Error(ge.message || ('GitHub said status ' + getRes.status)); }
-    var data = await getRes.json();
-    var json = base64ToUtf8(data.content);
+    var json = await getRes.text();
+    if(!json.trim()) throw new Error('GitHub returned an empty file.');
     var parsed = JSON.parse(json);
     if(!parsed.tabs || !parsed.meta) throw new Error('That file doesn\u2019t look like workspace data.');
     if(!confirm('Replace everything on this device with the version from GitHub?')) { statusEl.textContent = ''; return; }
