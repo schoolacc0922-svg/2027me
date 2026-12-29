@@ -387,6 +387,11 @@ hr.divider{border:none; border-top:1px solid var(--line); margin:18px 0;}
   <p class="caveat">Use a <b>fine-grained</b> token scoped to only this one repository with "Contents: Read and write" permission — not a classic token with full account access. Create one at github.com → Settings → Developer settings → Personal access tokens → Fine-grained tokens. The token is saved in this browser only, on each device you enter it on; treat it like a password.</p>
 
   <hr class="divider">
+  <h2>Storage</h2>
+  <p class="help-text">Photos are usually what fills up this device's storage. New photos are now automatically resized and compressed when you add them. Use this to shrink photos you added before this fix:</p>
+  <button class="btn" id="compressPhotosBtn" type="button">Compress existing photos</button>
+  <p class="help-text" id="compressStatus"></p>
+
   <h2>Manual backup</h2>
   <p class="help-text">This page also saves automatically to this browser's storage. Some hosts reset that storage every time the page loads — if that's happening to you, export a backup below after editing, and restore it whenever you need to.</p>
   <div class="btn-row">
@@ -507,6 +512,7 @@ var calendarCursor = new Date();
 var selectedDate = {};        // tabId -> iso date string selected in that tab's calendar
 var bannerDismissed = false;
 var storageWorks = true;
+var quotaExceeded = false;
 var isEmbedded = false;
 var focusSeconds = 1500, focusTimer = null;
 
@@ -514,7 +520,14 @@ function uid(){ return Date.now().toString(36) + Math.random().toString(36).slic
 function todayIso(){ var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 
 function safeGet(key){ try { return localStorage.getItem(key); } catch(e){ console.warn('Storage read blocked', e); return null; } }
-function safeSet(key, val){ try { localStorage.setItem(key, val); return true; } catch(e){ console.warn('Storage write blocked', e); return false; } }
+function safeSet(key, val){
+  try { localStorage.setItem(key, val); quotaExceeded = false; return true; }
+  catch(e){
+    console.warn('Storage write blocked', e);
+    quotaExceeded = !!(e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014));
+    return false;
+  }
+}
 function safeSessionGet(key){ try { return sessionStorage.getItem(key); } catch(e){ return null; } }
 function safeSessionSet(key, val){ try { sessionStorage.setItem(key, val); } catch(e){ /* ignore */ } }
 
@@ -574,7 +587,7 @@ function persist(){
   var ok = safeSet(STORAGE_KEY, JSON.stringify(state));
   storageWorks = ok;
   var el = document.getElementById('saveStatus');
-  if(el) el.textContent = ok ? 'Saved on this device' : 'Not saved — storage is blocked here';
+  if(el) el.textContent = ok ? 'Saved on this device' : (quotaExceeded ? 'Not saved — this device\u2019s storage is full' : 'Not saved — storage is blocked here');
   if(ok && window.BroadcastChannel){
     try { var ch = new BroadcastChannel('workspace-sync-v3'); ch.postMessage({at:Date.now()}); ch.close(); } catch(e){}
   }
@@ -703,7 +716,9 @@ function renderMain(){
     var msg = document.createElement('div');
     msg.textContent = storageWorks
       ? 'Heads up — this page is being shown inside another site\u2019s viewer, which may reset your saved changes between visits. After editing, use Settings \u2192 Download site as HTML and re-upload it to make changes permanent.'
-      : 'Your changes are not being saved on this device right now (browser storage is blocked here). Use Settings \u2192 Export backup often so you don\u2019t lose work.';
+      : (quotaExceeded
+          ? 'This device\u2019s storage is full, so your most recent change didn\u2019t save — photos are usually why. Go to Settings \u2192 Compress existing photos to free up space right away (new photos are compressed automatically from now on).'
+          : 'Your changes are not being saved on this device right now (browser storage is blocked here). Use Settings \u2192 Export backup often so you don\u2019t lose work.');
     banner.appendChild(msg);
     var dismiss = document.createElement('button'); dismiss.textContent = '✕';
     dismiss.addEventListener('click', function(){ bannerDismissed = true; renderMain(); });
@@ -1083,12 +1098,58 @@ function updateImagePreview(elId, dataUrl){
   if(dataUrl){ el.innerHTML = ''; var img = document.createElement('img'); img.src = dataUrl; el.appendChild(img); el.classList.add('has-image'); }
   else { el.innerHTML = '<span>No photo yet</span>'; el.classList.remove('has-image'); }
 }
+function compressDataUrl(dataUrl, maxDim, quality){
+  return new Promise(function(resolve){
+    var img = new Image();
+    img.onload = function(){
+      try {
+        var w = img.width, h = img.height;
+        if(w > maxDim || h > maxDim){
+          if(w >= h){ h = Math.round(h * maxDim / w); w = maxDim; }
+          else { w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        var canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
+        var ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
+        var out = canvas.toDataURL('image/jpeg', quality);
+        if(out.length > 700 * 1024 * 1.37) out = canvas.toDataURL('image/jpeg', Math.max(0.5, quality - 0.2));
+        resolve(out);
+      } catch(e){ console.warn('Could not compress image, keeping original', e); resolve(dataUrl); }
+    };
+    img.onerror = function(){ resolve(dataUrl); };
+    img.src = dataUrl;
+  });
+}
+
 function handleImageFile(file, onDone){
   if(!file) return;
-  if(file.size > 3 * 1024 * 1024) alert('That photo is quite large (over 3MB) and may not save. A smaller image works better.');
   var reader = new FileReader();
-  reader.onload = function(){ onDone(reader.result); };
+  reader.onload = function(){
+    compressDataUrl(reader.result, 1280, 0.82).then(onDone);
+  };
+  reader.onerror = function(){ alert('Could not read that photo.'); };
   reader.readAsDataURL(file);
+}
+
+async function compressAllPhotos(){
+  var statusEl = document.getElementById('compressStatus');
+  if(statusEl) statusEl.textContent = 'Compressing…';
+  var before = JSON.stringify(state).length;
+  var jobs = [];
+  state.tabs.forEach(function(tab){
+    if(tab.image) jobs.push(compressDataUrl(tab.image, 1280, 0.82).then(function(d){ tab.image = d; }));
+    tab.boxes.forEach(function(box){
+      if(box.image) jobs.push(compressDataUrl(box.image, 1280, 0.82).then(function(d){ box.image = d; }));
+    });
+  });
+  if(!jobs.length){ if(statusEl) statusEl.textContent = 'No photos to compress.'; return; }
+  await Promise.all(jobs);
+  var after = JSON.stringify(state).length;
+  persist();
+  renderSidebar(); renderMain();
+  var savedKb = Math.max(0, Math.round((before - after) / 1024));
+  if(statusEl) statusEl.textContent = quotaExceeded
+    ? 'Compressed ' + jobs.length + ' photo(s), freed about ' + savedKb + ' KB — but storage is still full. Try removing a photo, or use GitHub sync.'
+    : 'Compressed ' + jobs.length + ' photo(s), freed about ' + savedKb + ' KB, and saved successfully.';
 }
 
 // ---------- Box editor ----------
@@ -1288,6 +1349,7 @@ function bindStaticEvents(){
   document.getElementById('editToggleBtn').addEventListener('click', function(){ editMode = !editMode; applyTheme(); renderSidebar(); renderMain(); });
   document.getElementById('darkToggleBtn').addEventListener('click', function(){ state.meta.darkMode = !state.meta.darkMode; persist(); applyTheme(); renderSidebar(); renderMain(); });
   document.getElementById('settingsBtn').addEventListener('click', openSettingsDrawer);
+  document.getElementById('compressPhotosBtn').addEventListener('click', compressAllPhotos);
   document.getElementById('ghPushBtn').addEventListener('click', pushToGitHub);
   document.getElementById('ghPullBtn').addEventListener('click', pullFromGitHub);
   document.getElementById('drawerCloseBtn').addEventListener('click', function(){ document.getElementById('settingsDrawer').classList.remove('visible'); document.getElementById('backdrop').classList.remove('visible'); });
